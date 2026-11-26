@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Tesla sign-in — copy this back</title>
+<style>
+  :root { color-scheme: light dark; font: 16px/1.5 system-ui, sans-serif; }
+  body { max-width: 34rem; margin: 2rem auto; padding: 0 1rem; }
+  textarea { width: 100%; height: 7rem; font: 13px ui-monospace, monospace; box-sizing: border-box; }
+  button { font: inherit; padding: .6rem 1.2rem; margin-top: .6rem; cursor: pointer; }
+  .err { color: #c62828; font-weight: 600; }
+  .muted { opacity: .7; font-size: .9rem; }
+</style>
+</head>
+<body>
+<h1>Almost done</h1>
+<p id="msg">Copy the text below and paste it into the <code>npm run login</code> prompt on your server.</p>
+<textarea id="out" readonly></textarea>
+<button id="copy" type="button">Copy</button>
+<p class="muted">This code works once, expires in minutes, and is useless without the app secret
+that lives only on your server. This page sends nothing anywhere — no scripts or requests leave it.</p>
+<script>
+  // Inline on purpose: no external scripts, fonts or analytics may ever see this URL.
+  // Values are written with textContent/value only — never innerHTML — so a crafted
+  // query string cannot inject markup.
+  (function () {
+    var q = new URLSearchParams(location.search);
+    var out = document.getElementById('out');
+    var msg = document.getElementById('msg');
+    if (q.get('error')) {
+      msg.className = 'err';
+      msg.textContent = 'Tesla returned an error: ' + q.get('error') +
+        (q.get('error_description') ? ' — ' + q.get('error_description') : '');
+    } else if (!q.get('code')) {
+      msg.className = 'err';
+      msg.textContent = 'No sign-in code on this page. Start again from `npm run login`.';
+    }
+    // The FULL URL, not just the code: login.js checks its `state` against the sign-in it
+    // started, so a code from some other sign-in is rejected.
+    out.value = location.href;
+    // Drop the code from the address bar and history now that it is captured above.
+    history.replaceState(null, '', location.pathname);
+    document.getElementById('copy').addEventListener('click', function () {
+      out.select();
+      (navigator.clipboard ? navigator.clipboard.writeText(out.value) : Promise.reject())
+        .catch(function () { document.execCommand('copy'); });
+      this.textContent = 'Copied ✓';
+    });
+  })();
+</script>
+</body>
+</html>
